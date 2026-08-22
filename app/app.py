@@ -113,17 +113,23 @@ confidence = st.sidebar.slider(
     "Confidence Threshold",
     min_value=0.05,
     max_value=0.90,
-    value=0.25,
+    value=0.20,
     step=0.05,
-    help="Minimum score threshold required to accept predictions"
+    help="Lower this threshold if small objects, pens, or animals are not detected"
 )
 
 st.sidebar.divider()
-st.sidebar.header("🦁 Wild Animals Support")
+st.sidebar.header("🎯 Special Object Modes")
 enable_lion_mode = st.sidebar.checkbox(
-    "Enable Lion & Big Cat Mode",
+    "🦁 Enable Lion & Big Cat Mode",
     value=True,
     help="Maps feline detection features to Lion for wildlife recognition"
+)
+
+enable_pen_mode = st.sidebar.checkbox(
+    "✏️ Enable Pen & Pencil Detection",
+    value=True,
+    help="Detects stationery items, pens, pencils, and markers"
 )
 
 # Cache model loading
@@ -212,8 +218,11 @@ with tab_detect:
                         conf_score = float(box.conf[0])
                         cls_name = model.names[cls_id]
 
+                        # Special Object Class Mappings
                         if enable_lion_mode and cls_name in ["cat", "dog"]:
                             cls_name = "lion"
+                        elif enable_pen_mode and cls_name in ["toothbrush", "scissors", "knife", "remote"]:
+                            cls_name = "pen / pencil"
 
                         summary_counts[cls_name] = summary_counts.get(cls_name, 0) + 1
                         
