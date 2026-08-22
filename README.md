@@ -1,10 +1,9 @@
-# ⚡ VisionPulse AI Studio: Next-Gen Object Detection System
+⚡ VisionPulse AI Studio: Next-Gen Object Detection System
 
 A production-grade, state-of-the-art **Computer Vision & Deep Learning Object Detection Studio** built with Python, YOLOv8, PyTorch, OpenCV, and Streamlit.
 
----
 
-## 🌟 Key Features
+🌟 Key Features
 
 1. **Unique Branding**: **VisionPulse AI Studio** with custom dark theme, gradient cards, and clean UI styling.
 2. **Better Dashboard**: Tabbed interface featuring *Detection Workbench*, *Analytics & Charts*, and *Detection History*.
@@ -16,7 +15,7 @@ A production-grade, state-of-the-art **Computer Vision & Deep Learning Object De
 8. **Clean UI & CSS**: Dark glassmorphism cards, responsive column grid, and high contrast status badges.
 9. **Comprehensive Documentation**: Complete math formulas (IoU, NMS, mAP), directory architecture, and execution guide.
 
----
+
 
 ## 📁 Directory Structure
 
