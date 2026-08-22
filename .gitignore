@@ -1,0 +1,18 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Pytest & Cache
+.pytest_cache/
+.streamlit/
+runs/
+
+# Large Weights (YOLO downloads weights automatically on first run in cloud)
+*.pt

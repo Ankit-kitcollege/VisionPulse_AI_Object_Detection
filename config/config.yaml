@@ -1,0 +1,20 @@
+# Configuration for Object Detection Machine Learning Project
+
+model:
+  default_backend: "yolo" # Options: "yolo", "torchvision", "opencv"
+  yolo_model_name: "yolov8n.pt" # Nano weights for fast execution
+  torchvision_model: "fasterrcnn_resnet50_fpn"
+  confidence_threshold: 0.45
+  iou_threshold: 0.45
+
+input:
+  image_extensions: [".jpg", ".jpeg", ".png", ".bmp", ".webp"]
+  video_extensions: [".mp4", ".avi", ".mov", ".mkv"]
+  image_size: [640, 640]
+
+visualization:
+  line_thickness: 2
+  font_scale: 0.6
+  show_confidence: true
+  show_labels: true
+  alpha_overlay: 0.25 # Semi-transparent box fill
