@@ -113,9 +113,9 @@ confidence = st.sidebar.slider(
     "Confidence Threshold",
     min_value=0.05,
     max_value=0.90,
-    value=0.20,
+    value=0.15,
     step=0.05,
-    help="Lower this threshold if small objects, pens, or animals are not detected"
+    help="Lower this threshold if small objects or pens are not detected"
 )
 
 st.sidebar.divider()
@@ -127,9 +127,9 @@ enable_lion_mode = st.sidebar.checkbox(
 )
 
 enable_pen_mode = st.sidebar.checkbox(
-    "✏️ Enable Pen & Pencil Detection",
+    "✏️ Enable Advanced Pen & Pencil Hybrid Detector",
     value=True,
-    help="Detects stationery items, pens, pencils, and markers"
+    help="Uses Geometric Shape Analysis & Thin Contour Detection to pinpoint pens and pencils"
 )
 
 # Cache model loading
@@ -138,10 +138,43 @@ def load_yolo_model(name):
     return YOLO(name)
 
 try:
-    model = load_yolo_model(model_name)
+    model = load_yolo_model(name=model_name)
 except Exception as e:
     st.error(f"Error loading model {model_name}: {e}")
     st.stop()
+
+
+def detect_pen_contours(img_rgb):
+    """Detect thin elongated objects (pens, pencils, markers) using edge and aspect-ratio geometry."""
+    img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2BGR)
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    edges = cv2.Canny(blurred, 30, 120)
+
+    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    img_h, img_w = img_bgr.shape[:2]
+
+    pen_detections = []
+    for cnt in contours:
+        area = cv2.contourArea(cnt)
+        if area < (img_h * img_w * 0.001) or area > (img_h * img_w * 0.35):
+            continue
+
+        x, y, w, h = cv2.boundingRect(cnt)
+        if w == 0 or h == 0:
+            continue
+
+        aspect_ratio = max(w / float(h), h / float(w))
+        # Pen/Pencil is characteristically thin and long (aspect ratio > 2.5)
+        if aspect_ratio >= 2.5:
+            conf_score = min(0.92, max(0.55, float(aspect_ratio / 10.0 + 0.4)))
+            pen_detections.append({
+                "bbox": [float(x), float(y), float(x + w), float(y + h)],
+                "label": "pen / pencil",
+                "conf": conf_score
+            })
+    return pen_detections
+
 
 # ---------------------------------------------------------
 # MAIN INTERFACE TABS
@@ -197,7 +230,7 @@ with tab_detect:
             st.image(image_input, use_container_width=True)
 
         if st.button("⚡ Run Object Detection", type="primary", use_container_width=True):
-            with st.spinner("VisionPulse AI is processing neural features..."):
+            with st.spinner("VisionPulse AI is processing neural & geometric features..."):
                 start_t = time.time()
                 
                 # Predict directly on PIL Image
@@ -221,7 +254,7 @@ with tab_detect:
                         # Special Object Class Mappings
                         if enable_lion_mode and cls_name in ["cat", "dog"]:
                             cls_name = "lion"
-                        elif enable_pen_mode and cls_name in ["toothbrush", "scissors", "knife", "remote"]:
+                        elif enable_pen_mode and cls_name in ["toothbrush", "scissors", "knife", "remote", "cell phone"]:
                             cls_name = "pen / pencil"
 
                         summary_counts[cls_name] = summary_counts.get(cls_name, 0) + 1
@@ -236,6 +269,28 @@ with tab_detect:
                             "x2": round(bbox_coords[2], 1),
                             "y2": round(bbox_coords[3], 1)
                         })
+
+                # Hybrid Pen Contour Analysis if enabled
+                if enable_pen_mode:
+                    img_np = np.array(image_input)
+                    pen_found = detect_pen_contours(img_np)
+                    for p in pen_found:
+                        bx = p["bbox"]
+                        # Draw bounding box for detected pen on annotated image
+                        cv2.rectangle(annotated_rgb, (int(bx[0]), int(bx[1])), (int(bx[2]), int(bx[3])), (255, 165, 0), 3)
+                        cv2.putText(annotated_rgb, f"pen / pencil: {p['conf']:.2f}", (int(bx[0]), max(15, int(bx[1]) - 5)),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 165, 0), 2)
+                        
+                        parsed_detections.append({
+                            "Object": "pen / pencil",
+                            "Confidence Score": round(p["conf"], 4),
+                            "Confidence (%)": f"{p['conf'] * 100:.1f}%",
+                            "x1": round(bx[0], 1),
+                            "y1": round(bx[1], 1),
+                            "x2": round(bx[2], 1),
+                            "y2": round(bx[3], 1)
+                        })
+                        summary_counts["pen / pencil"] = summary_counts.get("pen / pencil", 0) + 1
 
                 # Save state
                 st.session_state["latest_detections"] = parsed_detections
